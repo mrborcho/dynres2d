@@ -72,7 +72,7 @@ Presets: `DynResConfig.tv_low()`, `DynResConfig.pc_balanced()`, and
 
 ## Relationship with SSAS-2D: how they complement each other and where the limits are
 
-DynRes2D does not replace **SSAS-2D** (the same author's other plugin:
+DynRes2D does not replace **SSAS-2D** (the other plugin created by Kike Fuentes Álvarez:
 smoothing profiles, analytic SDF anti-aliasing, and real-pixel neon); it
 operates at a different layer of the pipeline and has no code dependency on it:
 
