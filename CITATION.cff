@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Please cite this software as follows:"
+title: "DynRes2D — dynamic resolution and spatial upscaling for Godot 4"
+abstract: "Modular dynamic render scaling and FSR-style spatial upscaling prototype for 2D games in Godot 4: GDScript API, governor, providers and canvas_item shaders."
+authors:
+  - family-names: "Fuentes Álvarez"
+    given-names: "Kike"
+version: 0.1.0
+date-released: "2026-12-13"
+license: MIT

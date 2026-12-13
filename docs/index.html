@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DynRes2D — Demo visual del prototipo de escalado para Godot 4</title>
+  <meta name="description" content="Demo visual del prototipo modular DynRes2D: resolución dinámica y upscaler espacial tipo FSR para juegos 2D en Godot 4. Capturas, GIF y comparador antes/después.">
+  <style>
+    :root{
+      --bg:#070a1c; --panel:#0e1430; --panel2:#111a3d; --ink:#eef2ff; --muted:#9fb0dd;
+      --cyan:#00cfff; --pink:#ff2fa8; --amber:#ffb000; --line:#26336b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+    a{color:var(--cyan)}
+    .wrap{max-width:1040px;margin:0 auto;padding:0 20px 64px}
+    header{padding:52px 0 6px;text-align:center}
+    .eyebrow{letter-spacing:.16em;font-size:.8rem;color:var(--muted);text-transform:uppercase;margin:0}
+    h1{font-size:clamp(2.4rem,7vw,4rem);margin:.1em 0 .15em;line-height:1.05}
+    h1 span{color:var(--cyan);text-shadow:0 0 18px rgba(0,207,255,.7)}
+    .lede{color:var(--muted);max-width:760px;margin:0 auto}
+    .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:20px 0 4px}
+    .badge{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:.85rem;color:var(--muted)}
+    .badge b{color:var(--ink)}
+    section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px 26px;margin:18px 0}
+    section.warn{border-left:5px solid var(--amber)}
+    h2{margin-top:0;font-size:1.5rem}
+    h3{margin-bottom:.3em}
+    code{background:#070b22;border:1px solid var(--line);border-radius:6px;padding:.1em .4em;font-size:.92em}
+    pre{background:#05081a;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto;font-size:.9rem}
+    pre code{background:none;border:0;padding:0}
+    table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.95rem}
+    th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+    th{background:var(--panel2)}
+    .state-on{color:#3ddc84;font-weight:700}
+    .state-off{color:var(--muted)}
+    .state-stub{color:var(--amber);font-weight:700}
+    figure{margin:14px 0}
+    figure img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#05081a}
+    figcaption{color:var(--muted);font-size:.92rem;margin-top:8px}
+    .shots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .shots figure{margin:0}
+    .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+    .gallery figure{margin:0}
+    .tag{display:inline-block;font-weight:700;font-size:.82rem;border-radius:999px;padding:2px 10px;margin-bottom:6px}
+    .tag.on{color:#06202e;background:var(--cyan)}
+    .tag.off{color:var(--muted);border:1px solid var(--line);background:#070b22}
+    .compare{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:12px;aspect-ratio:16/9;cursor:ew-resize;touch-action:none;background:#05081a;margin:14px 0 6px}
+    .compare img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+    .compare-base{position:absolute;inset:0}
+    .compare-top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split,50%)) 0 0)}
+    .compare-handle{position:absolute;top:0;bottom:0;left:var(--split,50%);width:3px;background:#fff;transform:translateX(-50%);box-shadow:0 0 12px rgba(0,0,0,.8);pointer-events:none}
+    .compare-handle::after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;color:#111;border-radius:999px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+    .compare-label{position:absolute;top:10px;font-weight:700;font-size:.85rem;border-radius:999px;padding:4px 12px;pointer-events:none}
+    .compare-label.left{left:10px;background:#0a0e24;color:var(--muted);border:1px solid var(--line)}
+    .compare-label.right{right:10px;background:var(--cyan);color:#06202e}
+    #compareRange{width:100%;accent-color:var(--cyan);margin:4px 0 0}
+    .center-gif{max-width:640px;margin:0 auto}
+    ul{padding-left:1.25em}
+    footer{color:var(--muted);text-align:center;padding:24px 0 0;font-size:.92rem}
+    @media (max-width:720px){.shots{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Prototipo · Godot 4 · Proyecto de prueba separado</p>
+    <h1>Dyn<span>Res2D</span></h1>
+    <p class="lede">Plugin modular de <strong>resolución dinámica y escalado espacial tipo FSR</strong> para juegos 2D:
+      el mundo se renderiza a menor resolución (ahorro de GPU) y un shader lo reconstruye al mostrarlo.
+      Cada módulo se puede activar o desactivar sin que el plugin pise el código del juego.</p>
+    <div class="badges">
+      <span class="badge">Godot <b>4.7</b> · Compatibility</span>
+      <span class="badge">Capturas a escala <b>0,55</b></span>
+      <span class="badge">Versión del prototipo <b>0.1.0</b></span>
+    </div>
+  </header>
+
+  <section class="warn">
+    <h2>Antes de analizar nada</h2>
+    <ul>
+      <li>Esto es un <strong>prototipo independiente</strong> centrado en el plugin. La comparativa con Pulso Neón
+        se hizo en una copia temporal: el juego y SSAS-2D no se han modificado.</li>
+      <li>Es un upscaler <strong>espacial</strong> tipo FSR 1: sin IA, sin reconstrucción temporal y sin vectores de
+        movimiento. En esta demo el mundo vive en un `SubViewport` a baja resolución y el shader lo
+        reconstruye a 1280×720; la interfaz de la demo queda fuera, a resolución nativa.</li>
+      <li>Lo que las capturas demuestran es <strong>calidad percibida a igual escala</strong>. No son una medición de
+        FPS: para eso hay que probar el gobernador automático con el modo estrés en un proyecto de prueba.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>La demo en movimiento</h2>
+    <figure class="center-gif">
+      <img src="assets/demo-en-movimiento.gif" alt="GIF de la demo DynRes2D en movimiento a escala 0,55: bolas rebotando, líneas diagonales, estrella girando y el panel de control con la telemetría">
+      <figcaption>Grabación real de la demo (48 frames, Godot 4.7, escala 0,55, upscaler activado):
+        las bolas, los arcos y la estrella se mueven sobre el mundo escalado; el panel de la derecha
+        es interfaz nativa y se lee perfecta. Abajo a la izquierda, la telemetría del plugin.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Comparador: sin upscaler ↔ con upscaler (escala 0,55)</h2>
+    <p style="color:var(--muted)">Arrastra el tirador o usa la barra: a la izquierda, la textura del
+      SubViewport escalada con el filtrado bilineal por defecto; a la derecha, reconstruida con el kernel
+      bicúbico con clamp + realce adaptativo. Capturas tomadas en instantes sucesivos, así que las bolas
+      en movimiento cambian de sitio: compara las <strong>líneas finas, la estrella y el texto estático</strong>.</p>
+    <div class="compare" id="compareBox" style="--split:50%">
+      <img class="compare-base" src="assets/escala055_con_upscaler.png" alt="Demo a escala 0,55 con upscaler: líneas y texto más definidos">
+      <div class="compare-top"><img src="assets/escala055_sin_upscaler.png" alt="Demo a escala 0,55 sin upscaler: líneas y texto más blandos"></div>
+      <span class="compare-label left">Sin upscaler</span>
+      <span class="compare-label right">Con upscaler</span>
+      <div class="compare-handle" aria-hidden="true"></div>
+    </div>
+    <input id="compareRange" type="range" min="0" max="100" value="50" aria-label="Comparar captura con y sin upscaler a escala 0,55">
+
+    <h3>El mismo instante, alternando (GIF)</h3>
+    <figure class="center-gif">
+      <img src="assets/demo-toggle.gif" alt="GIF que alterna la misma demo entre sin upscaler y con upscaler a escala 0,55">
+      <figcaption>Alterna cada 1,3 segundos entre ambas capturas: al pasar el upscaler, las diagonales
+        y el texto ganan definición sin cambiar la escala de render.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Detalle ampliado</h2>
+    <figure>
+      <img src="assets/contacto-escala055.png" alt="Recorte ampliado comparando la misma zona sin y con upscaler a escala 0,55: la estrella, los arcos y el texto Nitidez se ven más definidos con el upscaler">
+      <figcaption>Mismo recorte de ambas capturas (escala 0,55). Fíjate en los rayos finos de la
+        estrella, el borde de los arcos cian y el texto «Nitidez 32»: con el upscaler hay menos
+        emborronado y menos escalera en las diagonales.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Capturas completas</h2>
+    <p style="color:var(--muted)">1280×720. Pulsa una imagen para verla a tamaño completo.</p>
+    <div class="gallery">
+      <figure>
+        <span class="tag off">Escala 0,55 · Sin upscaler</span>
+        <a href="assets/escala055_sin_upscaler.png" target="_blank" rel="noopener"><img src="assets/escala055_sin_upscaler.png" alt="Demo completa a escala 0,55 sin upscaler"></a>
+        <figcaption>Textura del SubViewport estirada con filtrado por defecto: diagonales y texto pequeños blandos.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag on">Escala 0,55 · Con upscaler</span>
+        <a href="assets/escala055_con_upscaler.png" target="_blank" rel="noopener"><img src="assets/escala055_con_upscaler.png" alt="Demo completa a escala 0,55 con upscaler bicúbico y realce adaptativo"></a>
+        <figcaption>Bicúbico Lanczos con clamp antianillos + realce adaptativo: bordes más firmes y texto más legible a la misma escala.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag on">Escala 1,00 · Con upscaler</span>
+        <a href="assets/escala100_con_upscaler.png" target="_blank" rel="noopener"><img src="assets/escala100_con_upscaler.png" alt="Demo completa a escala 1,00 con upscaler activado"></a>
+        <figcaption>A escala 1,0 el kernel actúa como realce adaptativo sobre la imagen nativa.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="pulso">
+    <h2>Prueba rápida en Pulso Neón (copia temporal, sin tocar el juego)</h2>
+    <p style="color:var(--muted)">Para comprobar si merecería la pena en un juego real, se aplicó DynRes2D
+      únicamente a una <strong>copia temporal</strong> de Pulso Neón. El proyecto original queda intacto.
+      Las tres capturas usan la misma semilla de piezas y la misma escena sembrada (simulación congelada);
+      el fondo decorativo animado varía entre instantes, el tablero, las piezas y el HUD no.</p>
+    <figure>
+      <img src="assets/contacto-pulso-fsr2d.png" alt="Comparativa en Pulso Neón: original en Q2 a escala 0,70, DynRes2D a escala 0,70 y original en Q0 nativo, con recorte ampliado de las fichas en la fila inferior">
+      <figcaption>Arriba, los tres estados a pantalla completa reducidos; abajo, el mismo recorte de
+        fichas ampliado. Pulsa una captura de la galería inferior para verla a 1280×720.</figcaption>
+    </figure>
+    <div class="gallery">
+      <figure>
+        <span class="tag off">Original · Q2 (0,70)</span>
+        <a href="assets/pulso-q2-original.png" target="_blank" rel="noopener"><img src="assets/pulso-q2-original.png" alt="Pulso Neón original en calidad Q2 a escala 0,70"></a>
+        <figcaption>Escalado del motor al 70%: texto e iconos visiblemente más blandos.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag on">DynRes2D · escala 0,70</span>
+        <a href="assets/pulso-q2-fsr2d.png" target="_blank" rel="noopener"><img src="assets/pulso-q2-fsr2d.png" alt="Pulso Neón en copia temporal con DynRes2D a escala 0,70 en el SubViewport"></a>
+        <figcaption>Misma escala interna (896×504) reconstruida con bicúbico con clamp + realce: fichas y HUD más definidos.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag off">Original · Q0 nativo</span>
+        <a href="assets/pulso-q0-original.png" target="_blank" rel="noopener"><img src="assets/pulso-q0-original.png" alt="Pulso Neón original en calidad Q0 a resolución nativa, como referencia"></a>
+        <figcaption>Referencia a 1280×720. Ojo: Q0 también activa el pase SSAS, el MSAA y el brillo de cuadrados cargados, así que no todo es diferencia de resolución.</figcaption>
+      </figure>
+    </div>
+    <h3>¿Merecería la pena? Lectura rápida</h3>
+    <ul>
+      <li><strong>Visualmente, en el tier bajo, sí tiene sentido:</strong> a igual escala interna (0,70), DynRes2D se acerca al Q0 nativo en definición de fichas, iconos y textos del HUD, frente al Q2 original, más blando.</li>
+      <li><strong>No iguala a Q0:</strong> el nativo suma además pase SSAS/MSAA y el resplandor de cuadrados cargados propios de Q0.</li>
+      <li><strong>El rendimiento está por medir en hardware objetivo:</strong> el shader trabaja a la resolución de salida, y en una TV floja podría comerse parte del ahorro. Esta comparativa prueba viabilidad visual e integración, no FPS.</li>
+      <li><strong>No sería enchufar y listo:</strong> en la prueba hubo que fijar a 1,0 el factor de ventana que Pulso gobierna internamente. En el juego real haría falta el adaptador de host coordinado con su benchmark, sus ajustes y el modo Versus.</li>
+    </ul>
+  </section>
+
+  <section id="pulso-hi">
+    <h2>La misma prueba en 1080p y 4K</h2>
+    <p style="color:var(--muted)">Misma copia temporal y misma escena sembrada que en el apartado anterior,
+      ahora con la ventana a <strong>1920×1080</strong> y a <strong>3840×2160</strong>. En DynRes2D el
+      SubViewport se dimensiona como el 70% de la resolución de salida (1344×756 en 1080p; 2688×1512 en 4K),
+      los mismos píxeles internos que usa tu Q2 original a esa resolución.</p>
+
+    <h3>1080p · 1920×1080</h3>
+    <figure>
+      <img src="assets/contacto-pulso-1080.png" alt="Comparativa en Pulso Neón a 1920x1080: original Q2, DynRes2D a escala 0,70 y original Q0 nativo, con recorte de fichas ampliado abajo">
+      <figcaption>Gradiente medio en el recorte de fichas (contraste local; más alto = más definición/realce):
+        original Q2 <strong>15,19</strong> · DynRes2D <strong>17,31</strong> · Q0 nativo <strong>14,91</strong>.
+        El Q0 rinde menos en esta métrica porque incluye el resplandor suave de los cargados y ningún realce extra.</figcaption>
+    </figure>
+    <div class="gallery">
+      <figure>
+        <span class="tag off">1080p · Original Q2</span>
+        <a href="assets/pulso1080-q2-original.png" target="_blank" rel="noopener"><img src="assets/pulso1080-q2-original.png" alt="Pulso Neón original en Q2 a 1920x1080"></a>
+        <figcaption>Interno 1344×756 escalado por el motor.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag on">1080p · DynRes2D 0,70</span>
+        <a href="assets/pulso1080-q2-fsr2d.png" target="_blank" rel="noopener"><img src="assets/pulso1080-q2-fsr2d.png" alt="Pulso Neón con DynRes2D a escala 0,70 y salida 1920x1080"></a>
+        <figcaption>Mismo interno 1344×756 reconstruido a 1920×1080.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag off">1080p · Original Q0</span>
+        <a href="assets/pulso1080-q0-original.png" target="_blank" rel="noopener"><img src="assets/pulso1080-q0-original.png" alt="Pulso Neón original en Q0 nativo a 1920x1080"></a>
+        <figcaption>Nativo 1920×1080, con SSAS/MSAA y cargados de Q0.</figcaption>
+      </figure>
+    </div>
+
+    <h3>4K · 3840×2160</h3>
+    <figure>
+      <img src="assets/contacto-pulso-4k.png" alt="Comparativa en Pulso Neón a 3840x2160: original Q2, DynRes2D a escala 0,70 y original Q0 nativo, con recorte de fichas ampliado abajo">
+      <figcaption>Gradiente medio en el recorte: original Q2 <strong>7,60</strong> · DynRes2D <strong>8,63</strong> ·
+        Q0 nativo <strong>7,46</strong>. Los valores bajan respecto a 1080p porque los bordes ocupan más píxeles; lo comparable es dentro de cada resolución.</figcaption>
+    </figure>
+    <div class="gallery">
+      <figure>
+        <span class="tag off">4K · Original Q2</span>
+        <a href="assets/pulso4k-q2-original.png" target="_blank" rel="noopener"><img src="assets/pulso4k-q2-original.png" alt="Pulso Neón original en Q2 a 3840x2160"></a>
+        <figcaption>Interno 2688×1512 escalado por el motor.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag on">4K · DynRes2D 0,70</span>
+        <a href="assets/pulso4k-q2-fsr2d.png" target="_blank" rel="noopener"><img src="assets/pulso4k-q2-fsr2d.png" alt="Pulso Neón con DynRes2D a escala 0,70 y salida 3840x2160"></a>
+        <figcaption>Mismo interno 2688×1512 reconstruido a 3840×2160.</figcaption>
+      </figure>
+      <figure>
+        <span class="tag off">4K · Original Q0</span>
+        <a href="assets/pulso4k-q0-original.png" target="_blank" rel="noopener"><img src="assets/pulso4k-q0-original.png" alt="Pulso Neón original en Q0 nativo a 3840x2160"></a>
+        <figcaption>Nativo 3840×2160, con SSAS/MSAA y cargados de Q0.</figcaption>
+      </figure>
+    </div>
+
+    <h3>Lectura en alta resolución</h3>
+    <ul>
+      <li><strong>El patrón se mantiene en 1080p y en 4K:</strong> a igual resolución interna, DynRes2D deja las fichas y el texto más definidos que el escalado del motor (gradiente aprox. +14% sobre el Q2 original en ambas resoluciones).</li>
+      <li><strong>Con matiz:</strong> ese gradiente supera incluso al Q0 nativo, porque el realce adaptativo añade contraste local por encima del nativo. De cerca puede leerse como sobre-enfocado; a distancia de TV es donde tiene sentido.</li>
+      <li><strong>El coste crece con la salida:</strong> el shader trabaja sobre 2,1 Mpx en 1080p pero sobre 8,3 Mpx en 4K (16 lecturas bicúbicas por píxel). En una TV débil 4K podría comerse el ahorro; en 1080p es el compromiso más plausible. El rendimiento real en hardware objetivo sigue sin medirse en esta prueba.</li>
+    </ul>
+  </section>
+
+  <section id="ssas">
+    <h2>Relación con SSAS-2D: cómo se complementan y dónde están los límites</h2>
+    <p style="color:var(--muted)">DynRes2D no sustituye a <strong>SSAS-2D</strong> (smoothing por perfiles,
+      AA analítico SDF y neón en píxeles reales, del mismo autor): trabaja en otra capa del pipeline
+      y no depende de él por código.</p>
+    <pre><code>Mundo con materiales SSAS-2D (SDF/neón, en píxeles internos)
+  → SubViewport a baja resolución (DynRes2D)
+  → Upscaler espacial a resolución de pantalla (DynRes2D)
+  → [opcional] un único pase final de suavizado/realce
+  → Pantalla</code></pre>
+    <ul>
+      <li><strong>SSAS-2D trabaja en el contenido:</strong> rectángulos SDF con AA, contornos neón en píxeles reales y su política de MSAA por perfil.</li>
+      <li><strong>DynRes2D trabaja en el frame:</strong> a qué resolución se renderiza el mundo y cómo se reconstruye al mostrarlo.</li>
+      <li><strong>Un solo dueño por cosa:</strong> la escala la gobierna DynRes2D (o el host vía <code>HOST_CALLBACK</code>); el MSAA lo gobierna un solo sistema —en Pulso Neón es SSAS-2D, así que el gobernador MSAA de DynRes2D va desactivado—; y de los dos pases finales de realce solo uno debe correr al final de la cadena.</li>
+      <li><strong>Orden correcto:</strong> reconstruir primero (DynRes2D) y después, si hay presupuesto, un pase final ligero. El pase SSAS <em>dentro</em> de un mundo a baja resolución suaviza antes de escalar: trabajo desperdiciado.</li>
+      <li><strong>Tamaños en píxeles internos:</strong> el parámetro <code>size_px</code> del neón SSAS debe calcularse con la resolución interna del SubViewport; si no, el trazo se multiplica al escalar a pantalla.</li>
+      <li><strong>Presupuesto compartido (propuesta, no aplicada):</strong> Q0 nativo con pase SSAS y DynRes2D sin upscaler; Q1 DynRes2D a 0,85 sin pase SSAS; Q2 a 0,70 con kernel barato; Q3 a 0,55 sin pases caros.</li>
+      <li><strong>Límites de ambos:</strong> en Compatibility/OpenGL3 el MSAA 2D no está soportado en ninguno de los dos, y ninguno ofrece reconstrucción temporal. Esa es la frontera común.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Módulos del plugin y su estado en esta demo</h2>
+    <table>
+      <thead><tr><th>Módulo</th><th>Estado</th><th>Nota</th></tr></thead>
+      <tbody>
+        <tr><td><code>dynamic_resolution</code></td><td class="state-off">Apagado al arrancar</td><td>El gobernador automático existe; la demo empieza en escala manual (0,62) para que el efecto se vea al instante. Actívalo y marca «Estrés» para verlo reaccionar.</td></tr>
+        <tr><td><code>upscaler</code></td><td class="state-on">Activado</td><td>Kernel bicúbico con clamp + realce adaptativo, intensidad 0,5 en las capturas.</td></tr>
+        <tr><td><code>msaa_governor</code></td><td class="state-off">Inerte en Compatibility</td><td>El MSAA 2D no está soportado en OpenGL3; el módulo lo detecta y no toca nada (un solo aviso en consola).</td></tr>
+        <tr><td><code>post_fx_gates</code></td><td class="state-off">Apagado</td><td>Sin pases registrados en la demo; la API de registro está disponible.</td></tr>
+        <tr><td><code>hud_protection</code></td><td class="state-stub">Stub</td><td>La separación de UI ya la da la arquitectura SubViewport de la demo; la API del módulo aún reporta no disponible.</td></tr>
+        <tr><td><code>temporal_static</code></td><td class="state-stub">Stub experimental</td><td>Requiere doble búfer temporal; apagado por diseño en un prototipo espacial.</td></tr>
+        <tr><td><code>telemetry</code></td><td class="state-on">Activado</td><td>Texto abajo a la izquierda: fps, ms, escala y estado.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Cómo probarlo tú</h2>
+    <ol>
+      <li>Copia <code>addons/dynres2d/</code> en la carpeta <code>addons/</code> de tu proyecto Godot 4 (o descomprime <code>dynres2d-v0.1.0.zip</code> en la raíz del proyecto).</li>
+      <li>Añade un nodo <code>DynResRoot</code> a tu escena y configúralo desde GDScript (ejemplo mínimo en el README del repositorio).</li>
+      <li>Con el proveedor <code>SUBVIEWPORT</code>, añade tu mundo dentro de <code>DynResRoot.get_world_viewport()</code>; alterna módulos con <code>set_module_enabled(...)</code>, escalas con <code>set_manual_scale(...)</code> y kernel con <code>set_kernel(...)</code>.</li>
+    </ol>
+    <h3>Limitaciones honestas de este prototipo</h3>
+    <ul>
+      <li>La mejora demostrada es de <strong>calidad percibida a igual escala</strong>. El ahorro de GPU viene de renderizar el mundo a menor resolución, y su tamaño depende de que el juego esté limitado por fill-rate, no por CPU.</li>
+      <li>Con el proveedor de ventana (<code>WINDOW</code>) el upscaler actúa como pase de realce sobre la imagen ya escalada por el motor; la reconstrucción verdadera es la ruta <code>SUBVIEWPORT</code> de esta demo.</li>
+      <li>A escala 1,0 el kernel solo realza: no inventa detalle por encima del nativo.</li>
+      <li>Probado únicamente en Godot 4.7 (Compatibility/OpenGL3) en esta máquina.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>DynRes2D v0.1.0 — prototipo en <code>addons/dynres2d/</code>.<br>
+    Comparativa con Pulso Neón realizada en copia temporal; el juego no se ha modificado.</p>
+  </footer>
+
+</div>
+<script>
+  var compareBox = document.getElementById("compareBox");
+  var compareRange = document.getElementById("compareRange");
+  if (compareBox && compareRange) {
+    var setCompare = function (pct) {
+      pct = Math.max(0, Math.min(100, pct));
+      compareBox.style.setProperty("--split", pct + "%");
+      compareRange.value = pct;
+    };
+    var dragging = false;
+    var pointerPct = function (clientX) {
+      var r = compareBox.getBoundingClientRect();
+      return ((clientX - r.left) / r.width) * 100;
+    };
+    compareBox.addEventListener("pointerdown", function (e) {
+      dragging = true;
+      compareBox.setPointerCapture(e.pointerId);
+      setCompare(pointerPct(e.clientX));
+    });
+    compareBox.addEventListener("pointermove", function (e) {
+      if (dragging) setCompare(pointerPct(e.clientX));
+    });
+    compareBox.addEventListener("pointerup", function () { dragging = false; });
+    compareBox.addEventListener("pointercancel", function () { dragging = false; });
+    compareRange.addEventListener("input", function () { setCompare(Number(compareRange.value)); });
+  }
+</script>
+</body>
+</html>

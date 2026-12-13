@@ -1,0 +1,9 @@
+# Normalize line endings for all files that Git considers text files.
+* text=auto eol=lf
+
+# Only include the addons folder when downloading from the Asset Library.
+# (GitHub ZIP archives respect export-ignore, so Asset Library installs
+#  receive nothing but addons/dynres2d/.)
+/** export-ignore
+/addons !export-ignore
+/addons/** !export-ignore
