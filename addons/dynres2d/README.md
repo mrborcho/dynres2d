@@ -4,7 +4,7 @@ Modular dynamic-resolution and FSR-style **spatial** upscaling package
 for Godot 4 2D games and interfaces. The world renders at a lower
 resolution and a shader reconstructs it at display resolution with a
 clamped Lanczos-style kernel plus adaptive sharpening. This is not AMD
-FSR or DLSS: there is no temporal reconstruction and no ML.
+FSR or DLSS: there is no temporal reconstruction.
 
 Every module can be enabled/disabled independently. One governor owns
 all global-state changes (render scale, MSAA), original values are

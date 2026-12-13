@@ -15,7 +15,7 @@
 
 **DynRes2D** es un paquete modular para Godot 4 que renderiza la escena a
 menor resolución y la reconstruye al mostrarla con un shader espacial tipo
-FSR (sin IA ni reconstrucción temporal). Cada módulo —resolución dinámica,
+FSR (sin reconstrucción temporal). Cada módulo —resolución dinámica,
 upscaler, gobernador MSAA, telemetría…— se puede activar o desactivar por
 separado, y un único gobernador arbitra todos los cambios de estado global
 para no pelearse con el código del juego anfitrión.
@@ -146,7 +146,7 @@ Detalle, capturas completas 1080p/4K y lectura completa en la
 
 ## Limitaciones honestas
 
-- No es AMD FSR ni DLSS: escalado **espacial** únicamente; sin IA, sin
+- No es AMD FSR ni DLSS: escalado **espacial** clásico, sin
   historia temporal y sin vectores de movimiento.
 - La resolución dinámica solo acelera escenas limitadas por fill-rate
   (GPU); no reduce llamadas de dibujo ni coste de CPU.

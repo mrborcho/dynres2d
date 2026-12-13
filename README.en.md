@@ -15,7 +15,7 @@
 
 **DynRes2D** is a modular package for Godot 4 that renders the scene at a
 lower resolution and reconstructs it for display with an FSR-style spatial
-shader (no AI, no temporal reconstruction). Every module —dynamic
+shader (no temporal reconstruction). Every module —dynamic
 resolution, upscaler, MSAA governor, telemetry…— can be enabled or disabled
 independently, and a single governor arbitrates all global-state changes so
 the plugin never fights the host game's code.
@@ -146,8 +146,7 @@ Full captures at 1080p/4K and the full analysis on the
 
 ## Honest limitations
 
-- This is not AMD FSR or DLSS: **spatial** upscaling only — no AI, no
-  temporal history, no motion vectors.
+- This is not AMD FSR or DLSS: classic **spatial** upscaling only — no temporal history, no motion vectors.
 - Dynamic resolution only speeds up fill-rate (GPU) bound scenes; it does
   not reduce draw calls or CPU cost.
 - The shader works at output resolution: at 4K its cost may eat part of

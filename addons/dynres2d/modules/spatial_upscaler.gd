@@ -1,7 +1,7 @@
 class_name DynResSpatialUpscaler
 extends Node
 ## Module: fullscreen spatial upscaling/sharpening pass (FSR1-style,
-## spatial only — no temporal reconstruction, no ML).
+## spatial only — no temporal reconstruction).
 ## - WINDOW/HOST providers: a CanvasLayer ColorRect sampling the screen
 ##   texture (edge-adaptive sharpening over the engine-upscaled image).
 ## - SUBVIEWPORT provider: binds to the provider's display TextureRect
